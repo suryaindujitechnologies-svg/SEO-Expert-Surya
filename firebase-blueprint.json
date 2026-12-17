@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Portfolio Project",
+      "description": "An SEO client website project and its associated case study metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "domain": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500, "pattern": "^https?://" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 150, "pattern": "^[a-z0-9\\-]+$" },
+        "industry": {
+          "type": "string",
+          "enum": [
+            "Healthcare & Medical",
+            "Dental",
+            "Home Services",
+            "Local Services",
+            "Professional Services",
+            "Other Industries"
+          ]
+        },
+        "country": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "projectType": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "seoFocus": { "type": "array", "description": "Bounded list of SEO focus tags (max 12)." },
+        "description": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "caseStudyStatus": {
+          "type": "string",
+          "enum": ["Outline Ready", "In Progress", "Verified Case Study", "Data Pending"]
+        },
+        "aboutWebsite": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "objectives": { "type": "array", "description": "Bounded list of SEO objectives (max 15)." },
+        "challenges": { "type": "array", "description": "Bounded list of SEO challenges (max 15)." },
+        "strategy": { "type": "array", "description": "Bounded list of strategic pillars (max 15)." },
+        "implementation": { "type": "array", "description": "Bounded list of implementation tasks (max 20)." },
+        "results": { "type": "array", "description": "Verified before-and-after metrics entries (max 20)." },
+        "keyLearnings": { "type": "array", "description": "Bounded list of key learnings (max 15)." },
+        "screenshotUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "isDeleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "domain",
+        "url",
+        "title",
+        "slug",
+        "industry",
+        "country",
+        "projectType",
+        "seoFocus",
+        "description",
+        "caseStudyStatus",
+        "objectives",
+        "challenges",
+        "strategy",
+        "implementation",
+        "results",
+        "keyLearnings",
+        "featured",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactSubmission": {
+      "title": "Contact Enquiry",
+      "description": "Private SEO consultation enquiry submitted via the website contact form.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 200, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "websiteUrl": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "serviceRequired": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "monthlyBudget": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "projectDescription": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "consentAccepted": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "replied", "archived"]
+        },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "emailNotificationSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "phone",
+        "country",
+        "serviceRequired",
+        "projectDescription",
+        "consentAccepted",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "Site Settings",
+      "description": "Editable branding, portrait, homepage copy, and SEO metadata overrides.",
+      "type": "object",
+      "properties": {
+        "portraitUrl": { "type": "string", "minLength": 0, "maxLength": 550000 },
+        "heroHeadline": { "type": "string", "minLength": 10, "maxLength": 240 },
+        "heroSupportingText": { "type": "string", "minLength": 20, "maxLength": 1600 },
+        "aboutIntro": { "type": "string", "minLength": 20, "maxLength": 3000 },
+        "businessEmail": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "defaultMetaTitle": { "type": "string", "minLength": 10, "maxLength": 120 },
+        "defaultMetaDescription": { "type": "string", "minLength": 20, "maxLength": 320 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroHeadline",
+        "heroSupportingText",
+        "updatedAt"
+      ]
+    },
+    "ServiceOverride": {
+      "title": "SEO Service Content",
+      "description": "Editable SEO service entry managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shortDescription": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "introduction": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "shortDescription", "introduction", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "Admin Access Record",
+      "description": "Authorized administrator UIDs for role verification.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Publicly readable SEO portfolio projects and case study records; writable only by verified administrators."
+    },
+    "/contactSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ContactSubmission" },
+      "description": "Contact enquiries submitted by prospective clients. Public create-only with strict validation; readable and manageable only by verified administrators."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site configuration and personal branding portrait/metadata overrides."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceOverride" },
+      "description": "SEO service catalog descriptions editable by administrators."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Explicit administrator allowlist documents."
+    }
+  }
+}

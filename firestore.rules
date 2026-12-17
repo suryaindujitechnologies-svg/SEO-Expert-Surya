@@ -1,0 +1,265 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'suryadasgupta2@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'id', 'domain', 'url', 'title', 'slug', 'industry', 'country',
+          'projectType', 'seoFocus', 'description', 'caseStudyStatus',
+          'objectives', 'challenges', 'strategy', 'implementation',
+          'results', 'keyLearnings', 'featured', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'domain', 'url', 'title', 'slug', 'industry', 'country',
+          'projectType', 'seoFocus', 'description', 'caseStudyStatus',
+          'aboutWebsite', 'objectives', 'challenges', 'strategy', 'implementation',
+          'results', 'keyLearnings', 'screenshotUrl', 'featured', 'sortOrder',
+          'isDeleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isBoundedString(data.domain, 3, 200) &&
+        isBoundedString(data.url, 8, 500) &&
+        data.url.matches('^https?://.+') &&
+        isBoundedString(data.title, 2, 180) &&
+        isBoundedString(data.slug, 2, 150) &&
+        data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.industry in [
+          'Healthcare & Medical',
+          'Dental',
+          'Home Services',
+          'Local Services',
+          'Professional Services',
+          'Other Industries'
+        ] &&
+        isBoundedString(data.country, 2, 100) &&
+        isBoundedString(data.projectType, 2, 120) &&
+        isBoundedStringList(data.seoFocus, 12) &&
+        isBoundedString(data.description, 0, 2000) &&
+        data.caseStudyStatus in ['Outline Ready', 'In Progress', 'Verified Case Study', 'Data Pending'] &&
+        (!('aboutWebsite' in data) || isBoundedString(data.aboutWebsite, 0, 3000)) &&
+        isBoundedStringList(data.objectives, 15) &&
+        isBoundedStringList(data.challenges, 15) &&
+        isBoundedStringList(data.strategy, 15) &&
+        isBoundedStringList(data.implementation, 20) &&
+        (data.results is list && data.results.size() <= 20 && (data.results.size() == 0 || data.results[0] is map)) &&
+        isBoundedStringList(data.keyLearnings, 15) &&
+        (!('screenshotUrl' in data) || (
+          isBoundedString(data.screenshotUrl, 0, 450000) &&
+          (data.screenshotUrl == '' || data.screenshotUrl.matches('^https?://.+') || data.screenshotUrl.matches('^data:image/(png|jpeg|webp);base64,.+'))
+        )) &&
+        data.featured is bool &&
+        data.sortOrder is number &&
+        (!('isDeleted' in data) || data.isDeleted is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactSubmission(data) {
+      return data.keys().hasAll([
+          'fullName', 'email', 'phone', 'country', 'serviceRequired',
+          'projectDescription', 'consentAccepted', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'businessName', 'email', 'phone', 'websiteUrl',
+          'country', 'serviceRequired', 'monthlyBudget', 'projectDescription',
+          'consentAccepted', 'status', 'adminNotes', 'emailNotificationSent',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.fullName, 2, 120) &&
+        (!('businessName' in data) || isBoundedString(data.businessName, 0, 160)) &&
+        isBoundedString(data.email, 5, 200) &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        isBoundedString(data.phone, 6, 40) &&
+        (!('websiteUrl' in data) || isBoundedString(data.websiteUrl, 0, 400)) &&
+        isBoundedString(data.country, 2, 100) &&
+        isBoundedString(data.serviceRequired, 2, 140) &&
+        (!('monthlyBudget' in data) || isBoundedString(data.monthlyBudget, 0, 100)) &&
+        isBoundedString(data.projectDescription, 10, 4000) &&
+        data.consentAccepted == true &&
+        data.status in ['new', 'reviewed', 'replied', 'archived'] &&
+        (!('adminNotes' in data) || isBoundedString(data.adminNotes, 0, 2000)) &&
+        (!('emailNotificationSent' in data) || data.emailNotificationSent is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['heroHeadline', 'heroSupportingText', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'portraitUrl', 'heroHeadline', 'heroSupportingText', 'aboutIntro',
+          'businessEmail', 'defaultMetaTitle', 'defaultMetaDescription', 'updatedAt'
+        ]) &&
+        (!('portraitUrl' in data) || (
+          isBoundedString(data.portraitUrl, 0, 550000) &&
+          (data.portraitUrl == '' || data.portraitUrl.matches('^https?://.+') || data.portraitUrl.matches('^/assets/.+') || data.portraitUrl.matches('^data:image/(png|jpeg|webp);base64,.+'))
+        )) &&
+        isBoundedString(data.heroHeadline, 10, 240) &&
+        isBoundedString(data.heroSupportingText, 20, 1600) &&
+        (!('aboutIntro' in data) || isBoundedString(data.aboutIntro, 0, 3000)) &&
+        (!('businessEmail' in data) || isBoundedString(data.businessEmail, 0, 200)) &&
+        (!('defaultMetaTitle' in data) || isBoundedString(data.defaultMetaTitle, 0, 120)) &&
+        (!('defaultMetaDescription' in data) || isBoundedString(data.defaultMetaDescription, 0, 320)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceOverride(data) {
+      return data.keys().hasAll(['id', 'title', 'shortDescription', 'introduction', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'shortDescription', 'introduction', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isBoundedString(data.title, 2, 120) &&
+        isBoundedString(data.shortDescription, 10, 600) &&
+        isBoundedString(data.introduction, 10, 2000) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isBoundedString(data.email, 5, 200) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Portfolio projects: public read, verified admin write
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().id == projectId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'domain', 'url', 'title', 'slug', 'industry', 'country',
+          'projectType', 'seoFocus', 'description', 'caseStudyStatus',
+          'aboutWebsite', 'objectives', 'challenges', 'strategy', 'implementation',
+          'results', 'keyLearnings', 'screenshotUrl', 'featured', 'sortOrder',
+          'isDeleted', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // Contact submissions: public create-only, strict admin read/manage (PII protection)
+    match /contactSubmissions/{submissionId} {
+      allow get: if isAdmin() && isValidId(submissionId);
+      allow list: if isAdmin();
+      allow create: if isValidId(submissionId) &&
+        isValidContactSubmission(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !('adminNotes' in incoming()) &&
+        (!('emailNotificationSent' in incoming()) || incoming().emailNotificationSent == false);
+      allow update: if isAdmin() &&
+        isValidId(submissionId) &&
+        isValidContactSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'emailNotificationSent', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
+    // Site settings: public read of main config, admin write
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'main' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'main' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'portraitUrl', 'heroHeadline', 'heroSupportingText', 'aboutIntro',
+          'businessEmail', 'defaultMetaTitle', 'defaultMetaDescription', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Services overrides: public read, admin write
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(serviceId) &&
+        isValidServiceOverride(incoming()) &&
+        incoming().id == serviceId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(serviceId) &&
+        isValidServiceOverride(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'shortDescription', 'introduction', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // Admin access list: strict admin/self read, admin write
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}
